@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f3d33">
+<title>USDT ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1ee;--card:#fff;--ink:#14231e;--mute:#5d6b65;--line:#d9dfdb;--brand:#0f3d33;--brand2:#18624f;--in:#0f6b4f;--out:#a4501a;--err:#b3261e}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:"IBM Plex Sans",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--brand2);outline-offset:2px}
+.wrap{max-width:520px;margin:0 auto;padding:0 14px 40px}
+header{background:var(--brand);color:#fff;padding:14px 14px 12px;position:sticky;top:0;z-index:5}
+header .top{max-width:520px;margin:0 auto;display:flex;justify-content:space-between;align-items:center}
+header h1{font-size:17px;font-weight:600;margin:0}
+.ghost{background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:5px 10px;font-size:13px}
+.datebar{max-width:520px;margin:10px auto 0;display:flex;gap:8px;align-items:center}
+.datebar input{flex:1;min-width:0;background:#fff;color:var(--ink);border:0;border-radius:8px;padding:9px 10px;font-weight:500}
+.datebar button{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:8px;width:42px;height:40px;font-size:18px}
+.tabs{display:flex;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:106px;z-index:4}
+.tabs button{flex:1;padding:12px 0;background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);font-weight:500}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--brand2)}
+.tabwrap{max-width:520px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:12px}
+.rowhead{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.name{font-weight:600}
+.amt{font-weight:600}
+.in{color:var(--in)}.out{color:var(--out)}
+.sub{color:var(--mute);font-size:13px}
+.entry{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.entry:first-of-type{border-top:0}
+.x{background:none;border:0;color:var(--mute);font-size:13px;padding:0;text-decoration:underline}
+.total{display:flex;justify-content:space-between;font-weight:600;padding:14px 2px 0}
+.addbtn{width:100%;margin-top:14px;background:var(--brand);color:#fff;border:0;border-radius:10px;padding:13px;font-weight:600}
+.form{display:grid;gap:10px;margin-top:12px}
+label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+input,select{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--ink);width:100%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.calc{background:#e7f0ec;border-radius:8px;padding:10px;font-weight:500;color:var(--brand)}
+.btnrow{display:flex;gap:8px}
+.btnrow button{flex:1;padding:12px;border-radius:8px;border:1px solid var(--line);background:#fff;font-weight:500}
+.btnrow .go{background:var(--brand2);color:#fff;border-color:var(--brand2)}
+.err{color:var(--err);font-size:13px;min-height:18px}
+.empty{padding:26px 8px;text-align:center;color:var(--mute)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.stat b{display:block;font-size:19px;margin-top:2px}
+#login{max-width:360px;margin:12vh auto 0;padding:0 18px}
+#login h1{font-size:22px;margin:0 0 4px}
+#login .card{margin-top:18px}
+.ok{color:var(--in);font-size:13px;min-height:18px}
+</style>
+</head>
+<body>
+
+<section id="login" hidden>
+  <h1>USDT ledger</h1>
+  <div class="sub">Sign in to see your records.</div>
+  <div class="card">
+    <div class="form" style="margin-top:0">
+      <label>Email<input id="em" type="email" autocomplete="username" placeholder="name@example.com"></label>
+      <label>Password<input id="pw" type="password" autocomplete="current-password"></label>
+      <div class="err" id="loginErr"></div>
+      <button class="addbtn" style="margin-top:0" id="loginBtn">Sign in</button>
+    </div>
+  </div>
+</section>
+
+<div id="app" hidden>
+  <header>
+    <div class="top"><h1>USDT ledger</h1><button class="ghost" id="out">Sign out</button></div>
+    <div class="datebar">
+      <button id="prev" aria-label="Previous day">&lsaquo;</button>
+      <input type="date" id="date" aria-label="Date">
+      <button id="next" aria-label="Next day">&rsaquo;</button>
+    </div>
+  </header>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-t="buy">Buy</button>
+    <button role="tab" data-t="sell">Sell</button>
+    <button role="tab" data-t="profit">Profit</button>
+  </nav>
+  <main class="wrap"><div class="tabwrap" id="view"></div></main>
+</div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,collection,addDoc,deleteDoc,doc,setDoc,onSnapshot,query,where,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* STEP 1: paste your Firebase web app config here */
+const firebaseConfig={
+  apiKey:"AIzaSyAjXX57g7hEK9Vut5wQfmyefrefiTQmBns",
+  authDomain:"usdt-leadger-b3a18.firebaseapp.com",
+  projectId:"usdt-leadger-b3a18",
+  storageBucket:"usdt-leadger-b3a18.firebasestorage.app",
+  messagingSenderId:"80542572055",
+  appId:"1:80542572055:web:c3ac8a22b69c3d5d3d8652"
+};
+
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
+
+const $=s=>document.querySelector(s);
+const inr=n=>"₹"+Math.round(n).toLocaleString("en-IN");
+const usdt=n=>Number(n).toLocaleString("en-IN",{maximumFractionDigits:2})+" USDT";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const todayStr=()=>new Date().toLocaleDateString("sv");
+const nowTime=()=>new Date().toTimeString().slice(0,5);
+const t12=t=>{if(!t)return"";const[h,m]=t.split(":").map(Number);return`${((h+11)%12)+1}:${String(m).padStart(2,"0")} ${h<12?"AM":"PM"}`};
+
+let state={date:todayStr(),tab:"buy",entries:[],day:{},adding:false};
+let unsubE=null,unsubD=null,uid=null;
+
+function friends(){try{return JSON.parse(localStorage.getItem("friends")||"[]")}catch(e){return[]}}
+function saveFriend(n){try{const f=new Set(friends());f.add(n);localStorage.setItem("friends",JSON.stringify([...f]))}catch(e){}}
+
+onAuthStateChanged(auth,u=>{
+  if(u){uid=u.uid;$("#login").hidden=true;$("#app").hidden=false;$("#date").value=state.date;listen();render()}
+  else{uid=null;if(unsubE)unsubE();if(unsubD)unsubD();$("#app").hidden=true;$("#login").hidden=false}
+});
+
+$("#loginBtn").onclick=async()=>{
+  const e=$("#em").value.trim(),p=$("#pw").value;
+  if(!e||!p){$("#loginErr").textContent="Enter your email and password.";return}
+  try{await signInWithEmailAndPassword(auth,e,p);$("#loginErr").textContent=""}
+  catch(err){$("#loginErr").textContent="Couldn't sign in. Check your email and password."}
+};
+$("#out").onclick=()=>signOut(auth);
+
+function listen(){
+  if(unsubE)unsubE();if(unsubD)unsubD();
+  unsubE=onSnapshot(query(collection(db,"entries"),where("date","==",state.date)),s=>{
+    state.entries=s.docs.map(d=>({id:d.id,...d.data()}));render()
+  },err=>{$("#view").innerHTML=`<div class="empty">Couldn't load data. Check your Firestore rules.</div>`});
+  unsubD=onSnapshot(doc(db,"days",state.date),s=>{state.day=s.exists()?s.data():{};render()});
+}
+
+function setDate(d){state.date=d;state.adding=false;$("#date").value=d;listen()}
+$("#date").onchange=e=>{if(e.target.value)setDate(e.target.value)};
+const shift=n=>{const d=new Date(state.date+"T00:00:00");d.setDate(d.getDate()+n);setDate(d.toLocaleDateString("sv"))};
+$("#prev").onclick=()=>shift(-1);
+$("#next").onclick=()=>shift(1);
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{state.tab=b.dataset.t;state.adding=false;render()});
+
+function render(){
+  document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===state.tab));
+  const v=$("#view");
+  if(state.tab==="buy")v.innerHTML=buyHTML();
+  else if(state.tab==="sell")v.innerHTML=sellHTML();
+  else v.innerHTML=profitHTML();
+  bind();
+}
+
+const sorted=a=>[...a].sort((x,y)=>(x.time||"").localeCompare(y.time||""));
+
+function buyHTML(){
+  const L=sorted(state.entries.filter(e=>e.type==="buy"));
+  let h="";
+  if(!L.length&&!state.adding)h+=`<div class="empty">No buys on this date yet.</div>`;
+  L.forEach(e=>{h+=`<div class="card"><div class="rowhead"><span class="name">${esc(e.person)}</span><span class="amt out">${inr(e.inr)}</span></div>
+  <div class="sub">${esc(e.account||"No account details")}</div>
+  <div class="entry" style="border:0;padding-bottom:0"><span class="sub">Rate ₹${esc(e.rate)} &middot; ${esc(t12(e.time))}</span><span><b>${usdt(e.usdt)}</b> &nbsp; <button class="x" data-del="${e.id}">Delete</button></span></div></div>`});
+  if(L.length)h+=`<div class="total"><span>Total bought</span><span>${inr(L.reduce((s,e)=>s+e.inr,0))} &middot; ${usdt(L.reduce((s,e)=>s+e.usdt,0))}</span></div>`;
+  h+=state.adding?buyForm():`<button class="addbtn" id="add">Add buy entry</button>`;
+  return h;
+}
+function buyForm(){return`<div class="card"><div class="form" style="margin-top:0">
+  <label>Person paid<input id="f_person" placeholder="Name"></label>
+  <label>Account details<input id="f_account" placeholder="Bank, account number"></label>
+  <div class="two"><label>Amount sent (₹)<input id="f_inr" type="number" inputmode="decimal" min="0"></label>
+  <label>Rate (₹ per USDT)<input id="f_rate" type="number" inputmode="decimal" min="0" step="0.01"></label></div>
+  <div class="calc" id="calc">USDT received: 0</div>
+  <label>Time<input id="f_time" type="time" value="${nowTime()}"></label>
+  <div class="err" id="ferr"></div>
+  <div class="btnrow"><button id="cancel">Cancel</button><button class="go" id="saveBuy">Save</button></div></div></div>`}
+
+function sellHTML(){
+  const L=state.entries.filter(e=>e.type==="sell");
+  let h="";
+  if(!L.length&&!state.adding)h+=`<div class="empty">No sells on this date yet.</div>`;
+  const g={};L.forEach(e=>(g[e.friend]=g[e.friend]||[]).push(e));
+  Object.keys(g).sort().forEach(f=>{
+    const a=sorted(g[f]);
+    h+=`<div class="card"><div class="rowhead"><span class="name">${esc(f)}'s account</span><span class="amt in">${inr(a.reduce((s,e)=>s+e.inr,0))}</span></div>
+    <div class="sub" style="margin-bottom:6px">${a.length} received</div>`;
+    a.forEach(e=>{h+=`<div class="entry"><div><div>${esc(e.sender)} <span class="sub">${e.last3?"••"+esc(e.last3):""}</span></div>
+    <div class="sub">${esc(t12(e.time))}${e.usdt?" &middot; "+usdt(e.usdt)+" sold":""}</div></div>
+    <div style="text-align:right"><div class="amt">${inr(e.inr)}</div><button class="x" data-del="${e.id}">Delete</button></div></div>`});
+    h+=`</div>`});
+  if(L.length)h+=`<div class="total"><span>Total sold</span><span>${inr(L.reduce((s,e)=>s+e.inr,0))}</span></div>`;
+  h+=state.adding?sellForm():`<button class="addbtn" id="add">Add sell entry</button>`;
+  return h;
+}
+function sellForm(){return`<div class="card"><div class="form" style="margin-top:0">
+  <label>Whose account received it<input id="f_friend" list="fl" placeholder="e.g. Hari"><datalist id="fl">${friends().map(n=>`<option value="${esc(n)}">`).join("")}</datalist></label>
+  <label>Sender name<input id="f_sender" placeholder="Name shown in PhonePe"></label>
+  <div class="two"><label>Last 3 digits<input id="f_last3" inputmode="numeric" maxlength="3" placeholder="482"></label>
+  <label>Time<input id="f_time" type="time" value="${nowTime()}"></label></div>
+  <div class="two"><label>Amount received (₹)<input id="f_inr" type="number" inputmode="decimal" min="0"></label>
+  <label>USDT sold (optional)<input id="f_usdt" type="number" inputmode="decimal" min="0" step="0.01"></label></div>
+  <div class="err" id="ferr"></div>
+  <div class="btnrow"><button id="cancel">Cancel</button><button class="go" id="saveSell">Save</button></div></div></div>`}
+
+function profitHTML(){
+  const b=state.entries.filter(e=>e.type==="buy"),s=state.entries.filter(e=>e.type==="sell");
+  const bi=b.reduce((x,e)=>x+e.inr,0),si=s.reduce((x,e)=>x+e.inr,0);
+  const bu=b.reduce((x,e)=>x+e.usdt,0),su=s.reduce((x,e)=>x+(e.usdt||0),0);
+  return`<div class="stats"><div class="stat"><span class="sub">Bought</span><b>${inr(bi)}</b><span class="sub">${usdt(bu)}</span></div>
+  <div class="stat"><span class="sub">Sold</span><b>${inr(si)}</b><span class="sub">${su?usdt(su):"USDT not entered"}</span></div></div>
+  <div class="card"><label>Profit for this date (₹)<input id="f_profit" type="number" inputmode="decimal" value="${state.day.profit??""}" placeholder="500"></label>
+  <div class="btnrow" style="margin-top:10px"><button class="go" id="saveProfit">Save profit</button></div><div class="ok" id="pmsg"></div></div>`}
+
+function bind(){
+  const q=s=>$(s);
+  q("#add")&&(q("#add").onclick=()=>{state.adding=true;render();const f=q("#f_person")||q("#f_friend");f&&f.focus()});
+  q("#cancel")&&(q("#cancel").onclick=()=>{state.adding=false;render()});
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(confirm("Delete this entry?"))await deleteDoc(doc(db,"entries",b.dataset.del))});
+  if(q("#f_inr")&&q("#f_rate")){
+    const upd=()=>{const i=+q("#f_inr").value,r=+q("#f_rate").value;q("#calc").textContent="USDT received: "+(i&&r?(i/r).toFixed(2):"0")};
+    q("#f_inr").oninput=upd;q("#f_rate").oninput=upd;
+  }
+  q("#saveBuy")&&(q("#saveBuy").onclick=async()=>{
+    const person=q("#f_person").value.trim(),i=+q("#f_inr").value,r=+q("#f_rate").value;
+    if(!person||!(i>0)||!(r>0)){q("#ferr").textContent="Enter the person, amount, and rate.";return}
+    await addDoc(collection(db,"entries"),{uid,type:"buy",date:state.date,time:q("#f_time").value,person,account:q("#f_account").value.trim(),inr:i,rate:r,usdt:Math.round(i/r*100)/100,createdAt:serverTimestamp()});
+    state.adding=false;render();
+  });
+  q("#saveSell")&&(q("#saveSell").onclick=async()=>{
+    const friend=q("#f_friend").value.trim(),sender=q("#f_sender").value.trim(),i=+q("#f_inr").value;
+    if(!friend||!sender||!(i>0)){q("#ferr").textContent="Enter whose account, the sender name, and the amount.";return}
+    const u=+q("#f_usdt").value;
+    await addDoc(collection(db,"entries"),{uid,type:"sell",date:state.date,time:q("#f_time").value,friend,sender,last3:q("#f_last3").value.trim(),inr:i,usdt:u>0?u:0,createdAt:serverTimestamp()});
+    saveFriend(friend);state.adding=false;render();
+  });
+  q("#saveProfit")&&(q("#saveProfit").onclick=async()=>{
+    const v=q("#f_profit").value;
+    if(v===""){q("#pmsg").textContent="Enter an amount first.";q("#pmsg").style.color="var(--err)";return}
+    await setDoc(doc(db,"days",state.date),{uid,profit:Number(v)},{merge:true});
+    q("#pmsg").style.color="";q("#pmsg").textContent="Profit saved.";
+  });
+}
+</script>
+</body>
+</html>
